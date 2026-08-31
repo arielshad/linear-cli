@@ -60,7 +60,7 @@ export const apiCommand = new Command()
           "No API key configured",
           {
             suggestion:
-              "Set LINEAR_API_KEY, add api_key to .linear.toml, or run `linear auth login`.",
+              "Set LINEAR_API_KEY, add api_key to your global linear.toml, or run `linear auth login`.",
           },
         )
       }

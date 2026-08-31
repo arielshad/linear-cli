@@ -10,6 +10,7 @@
 
 import { ClientError } from "graphql-request"
 import { gray, red, setColorEnabled } from "@std/fmt/colors"
+import { stripControlChars } from "./sanitize.ts"
 
 /**
  * Check if debug mode is enabled via LINEAR_DEBUG environment variable.
@@ -98,16 +99,18 @@ export function extractGraphQLMessage(error: ClientError): string {
   const extensions = error.response?.errors?.[0]?.extensions
   const userMessage = extensions?.userPresentableMessage as string | undefined
 
+  // API error text can quote back workspace content, so it gets the same
+  // control-character stripping as the rest of the response.
   if (userMessage) {
-    return userMessage
+    return stripControlChars(userMessage)
   }
 
   const firstError = error.response?.errors?.[0]
   if (firstError?.message) {
-    return firstError.message
+    return stripControlChars(firstError.message)
   }
 
-  return error.message
+  return stripControlChars(error.message)
 }
 
 /**

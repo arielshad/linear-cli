@@ -1,6 +1,7 @@
 import { parse } from "@std/toml"
 import { join } from "@std/path"
 import { load } from "@std/dotenv"
+import { yellow } from "@std/fmt/colors"
 import * as v from "valibot"
 import { ValidationError } from "./utils/errors.ts"
 
@@ -78,9 +79,32 @@ async function loadConfig() {
   }
 }
 
+// Environment variables a project .env file is allowed to set. A .env lives in
+// whatever directory the CLI happens to run in — often a repository someone
+// else wrote — so it must not be able to change which API key is used
+// (LINEAR_API_KEY), where that key is sent (LINEAR_GRAPHQL_ENDPOINT), where
+// files are written (LINEAR_ATTACHMENT_DIR), or how `gh` is invoked (GH_*,
+// GITHUB_*). Only project-shaped, non-sensitive options are applied.
+const PROJECT_ENV_ALLOWLIST = new Set([
+  "LINEAR_TEAM_ID",
+  "LINEAR_WORKSPACE",
+  "LINEAR_ISSUE_SORT",
+  "LINEAR_VCS",
+  "LINEAR_ISSUE_CREATE_ASK_PROJECT",
+  "LINEAR_ISSUE_CREATE_ASSIGN_SELF",
+])
+
+// A LINEAR_* key in a .env was previously applied and changed how this CLI
+// behaves, so ignoring one now is worth a warning rather than silence. GH_* and
+// GITHUB_* are dropped quietly: the CLI never read them itself, they only
+// leaked into the `gh` subprocess, and GITHUB_TOKEN in a project .env is common
+// enough that warning on every command would be noise.
+const CLI_ENV_PREFIX = /^LINEAR_/
+
 // Load .env files
 async function loadEnvFiles() {
   let envVars: Record<string, string> = {}
+  let envPath = ".env"
   if (await Deno.stat(".env").catch(() => null)) {
     envVars = await load()
   } else {
@@ -98,21 +122,35 @@ async function loadEnvFiles() {
       const gitRootEnvPath = join(gitRoot, ".env")
       if (await Deno.stat(gitRootEnvPath).catch(() => null)) {
         envVars = await load({ envPath: gitRootEnvPath })
+        envPath = gitRootEnvPath
       }
     } catch {
       // Silently continue if not in a git repo
     }
   }
 
-  // Apply known environment variables from .env
-  const ALLOWED_ENV_VAR_PREFIXES = ["LINEAR_", "GH_", "GITHUB_"]
+  // Apply the allowlisted environment variables from .env
+  const ignored: string[] = []
   for (const [key, value] of Object.entries(envVars)) {
-    if (ALLOWED_ENV_VAR_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+    if (PROJECT_ENV_ALLOWLIST.has(key)) {
       // Use same precedence as dotenv
       if (Deno.env.get(key) !== undefined) continue
       Deno.env.set(key, value)
       dotenvAppliedKeys.add(key)
+    } else if (CLI_ENV_PREFIX.test(key) && Deno.env.get(key) === undefined) {
+      ignored.push(key)
     }
+  }
+
+  if (ignored.length > 0) {
+    console.error(
+      yellow(
+        `Warning: ignoring ${ignored.join(", ")} from ${envPath}. ` +
+          `A .env file may only set ${
+            [...PROJECT_ENV_ALLOWLIST].join(", ")
+          }. Export the variable in your shell to use it.`,
+      ),
+    )
   }
 }
 
@@ -153,6 +191,7 @@ const OptionSchemas = {
   issue_create_assign_self: v.optional(v.picklist(["always", "auto", "never"])),
   vcs: v.optional(v.picklist(["git", "jj"])),
   download_images: v.optional(BooleanLike),
+  download_external_images: v.optional(BooleanLike),
   hyperlink_format: v.optional(v.string()),
   attachment_dir: v.optional(v.string()),
   auto_download_attachments: v.optional(BooleanLike),
@@ -177,6 +216,40 @@ export interface ResolvedOption<T> {
   source: OptionSource
 }
 
+/**
+ * Options a project config file may not set.
+ *
+ * Project config is read from the current directory and the git root, so these
+ * files come with the repository you happen to be sitting in. `api_key` decides
+ * which credential the CLI authenticates with and `attachment_dir` decides
+ * where downloaded files are written — neither should be under the control of a
+ * checkout. Set `trust_project_config = true` in your global config (or export
+ * `LINEAR_TRUST_PROJECT_CONFIG=1`) to opt back in per machine.
+ */
+const PROJECT_UNSAFE_OPTIONS = new Set<OptionName>([
+  "api_key",
+  "attachment_dir",
+])
+
+const warnedProjectOptions = new Set<OptionName>()
+
+function projectConfigIsTrusted(): boolean {
+  const env = coerceBool(Deno.env.get("LINEAR_TRUST_PROJECT_CONFIG"))
+  if (env != null) return env
+  return coerceBool(globalConfig.trust_project_config) ?? false
+}
+
+function warnIgnoredProjectOption(optionName: OptionName): void {
+  if (warnedProjectOptions.has(optionName)) return
+  warnedProjectOptions.add(optionName)
+  console.error(
+    yellow(
+      `Warning: ignoring "${optionName}" from this project's linear.toml. ` +
+        `Set it in your global config, or set trust_project_config = true there to allow project files to set it.`,
+    ),
+  )
+}
+
 function resolveRawOption(
   optionName: OptionName,
   cliValue?: string,
@@ -196,7 +269,13 @@ function resolveRawOption(
   // higher-precedence value still shadows lower-precedence values, matching
   // the previous spread-merge behavior.
   if (Object.hasOwn(projectConfig, optionName)) {
-    return { raw: projectConfig[optionName], source: "project-config" }
+    if (
+      PROJECT_UNSAFE_OPTIONS.has(optionName) && !projectConfigIsTrusted()
+    ) {
+      warnIgnoredProjectOption(optionName)
+    } else {
+      return { raw: projectConfig[optionName], source: "project-config" }
+    }
   }
   if (Object.hasOwn(globalConfig, optionName)) {
     return { raw: globalConfig[optionName], source: "global-config" }

@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Security
+
+- the CLI no longer trusts files that arrive with a repository. a project `.env` or `linear.toml` could previously redirect the API endpoint, choose the API key, or pick the attachment download directory, which meant `cd`ing into an untrusted checkout and running any `linear` command could send your Linear API key to another host. specifically:
+  - `LINEAR_GRAPHQL_ENDPOINT` is now only honored for `linear.app` hosts (or loopback, which the test suite uses). anything else errors instead of sending the key
+  - a project `.env` may only set `LINEAR_TEAM_ID`, `LINEAR_WORKSPACE`, `LINEAR_ISSUE_SORT`, `LINEAR_VCS`, `LINEAR_ISSUE_CREATE_ASK_PROJECT` and `LINEAR_ISSUE_CREATE_ASSIGN_SELF`. other `LINEAR_*` keys are ignored with a warning; `GH_*` and `GITHUB_*` keys are no longer applied to the environment at all
+  - `api_key` and `attachment_dir` are read from global config only. set `trust_project_config = true` in your global config (or `LINEAR_TRUST_PROJECT_CONFIG=1`) to opt back in
+- the credentials file is written `0600` inside a `0700` directory, and an existing plaintext file that other local users can read is tightened to `0600` on load. previously the default umask left API keys world-readable
+- text from Linear — titles, descriptions, comments, attachment names — has terminal control characters stripped as it enters the CLI. anyone who could write to an issue you viewed could previously repaint your terminal, retitle the window, or drive OSC sequences such as clipboard writes
+- viewing an issue no longer downloads images hosted outside Linear. an image URL in an issue body is chosen by whoever wrote the issue, so it could confirm you read the issue or probe hosts only your machine can reach. set `download_external_images = true` to restore the old behavior
+- downloaded images and attachments are cached under `$XDG_CACHE_HOME/linear-cli` (`%LOCALAPPDATA%\linear\cache` on Windows) with `0700` directories and `0600` files, instead of predictable `/tmp/linear-cli-*` paths that another user on a shared host could read or pre-create
+- the bundled agent skill no longer pre-approves `Bash(curl:*)` or teaches `Authorization: $(linear auth token)`, which put the raw key on command lines. use `linear api` for raw GraphQL
+- branch names and source refs are rejected before reaching git if they would be read as options
+
+### Added
+
+- `download_external_images` / `LINEAR_DOWNLOAD_EXTERNAL_IMAGES` config option
+- `trust_project_config` / `LINEAR_TRUST_PROJECT_CONFIG` config option
+
 ## [2.5.0] - 2026-08-11
 
 ### Changed

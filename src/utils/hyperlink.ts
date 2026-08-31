@@ -1,3 +1,5 @@
+import { stripControlChars } from "./sanitize.ts"
+
 /**
  * OSC-8 hyperlink utilities for terminal output
  *
@@ -9,9 +11,15 @@
 
 /**
  * Wrap text in an OSC-8 hyperlink escape sequence
+ *
+ * Both arguments can carry remote content — an image URL out of an issue body,
+ * for instance — and either one could otherwise close the escape early and
+ * inject a sequence of its own, so control characters are stripped first.
  */
 export function hyperlink(text: string, url: string): string {
-  return `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`
+  const safeUrl = stripControlChars(url)
+  const safeText = stripControlChars(text)
+  return `\x1b]8;;${safeUrl}\x1b\\${safeText}\x1b]8;;\x1b\\`
 }
 
 /**

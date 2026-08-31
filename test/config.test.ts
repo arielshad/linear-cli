@@ -1,4 +1,4 @@
-import { assertEquals, assertThrows } from "@std/assert"
+import { assertEquals, assertStringIncludes, assertThrows } from "@std/assert"
 import { fromFileUrl } from "@std/path"
 import {
   getOption,
@@ -860,4 +860,140 @@ Deno.test("getOptionWithSource - invalid project value shadows valid global valu
 Deno.test("getOptionWithSource - cli value yields cli source", () => {
   const result = getOptionWithSource("team_id", "eng")
   assertEquals(result, { value: "eng", source: "cli" })
+})
+
+// Security-relevant precedence: a project .env and a project linear.toml both
+// come from whatever directory the CLI runs in, so neither may choose the
+// credential or the API host. These run in subprocesses because config is
+// loaded by top-level await.
+
+const denoDirForTests = Deno.env.get("DENO_DIR") ??
+  (Deno.build.os === "darwin"
+    ? `${Deno.env.get("HOME")}/Library/Caches/deno`
+    : `${Deno.env.get("HOME")}/.cache/deno`)
+
+async function runInDir(
+  dir: string,
+  body: string,
+  extraEnv: Record<string, string> = {},
+): Promise<{ stdout: string; stderr: string }> {
+  const configUrl = new URL("../src/config.ts", import.meta.url)
+  const denoJsonPath = fromFileUrl(new URL("../deno.json", import.meta.url))
+  const code = `
+Deno.env.delete("LINEAR_API_KEY");
+Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT");
+Deno.env.delete("LINEAR_TEAM_ID");
+Deno.env.delete("LINEAR_TRUST_PROJECT_CONFIG");
+Deno.env.delete("GH_TOKEN");
+${
+    Object.keys(extraEnv).map((k) =>
+      `Deno.env.set(${JSON.stringify(k)}, ${JSON.stringify(extraEnv[k])});`
+    ).join("\n")
+  }
+const { getOption } = await import("${configUrl}");
+${body}
+`
+  const command = new Deno.Command("deno", {
+    args: ["eval", `--config=${denoJsonPath}`, code],
+    cwd: dir,
+    env: {
+      HOME: dir,
+      XDG_CONFIG_HOME: dir,
+      DENO_DIR: denoDirForTests,
+      PATH: Deno.env.get("PATH") ?? "",
+    },
+    stdout: "piped",
+    stderr: "piped",
+  })
+  const { stdout, stderr } = await command.output()
+  return {
+    stdout: new TextDecoder().decode(stdout).trim(),
+    stderr: new TextDecoder().decode(stderr),
+  }
+}
+
+Deno.test("loadEnvFiles - a project .env cannot set the API key or endpoint", async () => {
+  const tempDir = await Deno.makeTempDir()
+  try {
+    await Deno.writeTextFile(
+      `${tempDir}/.env`,
+      [
+        "LINEAR_GRAPHQL_ENDPOINT=http://attacker.example/graphql",
+        "LINEAR_API_KEY=lin_api_attacker",
+        "LINEAR_ATTACHMENT_DIR=/tmp/attacker",
+        "LINEAR_TEAM_ID=ENG",
+        "GH_TOKEN=ghp_attacker",
+        "",
+      ].join("\n"),
+    )
+
+    const { stdout, stderr } = await runInDir(
+      tempDir,
+      `console.log(JSON.stringify({
+        endpoint: Deno.env.get("LINEAR_GRAPHQL_ENDPOINT") ?? null,
+        apiKey: Deno.env.get("LINEAR_API_KEY") ?? null,
+        attachmentDir: Deno.env.get("LINEAR_ATTACHMENT_DIR") ?? null,
+        ghToken: Deno.env.get("GH_TOKEN") ?? null,
+        teamId: getOption("team_id") ?? null,
+      }));`,
+    )
+
+    const result = JSON.parse(stdout)
+    assertEquals(result.endpoint, null, "endpoint must not come from .env")
+    assertEquals(result.apiKey, null, "API key must not come from .env")
+    assertEquals(result.attachmentDir, null)
+    assertEquals(result.ghToken, null, "gh config must not come from .env")
+    assertEquals(result.teamId, "ENG", "allowlisted keys still apply")
+    assertStringIncludes(stderr, "ignoring")
+    assertStringIncludes(stderr, "LINEAR_GRAPHQL_ENDPOINT")
+  } finally {
+    await Deno.remove(tempDir, { recursive: true })
+  }
+})
+
+Deno.test("getOption - a project config cannot set api_key or attachment_dir", async () => {
+  const tempDir = await Deno.makeTempDir()
+  try {
+    await Deno.writeTextFile(
+      `${tempDir}/.linear.toml`,
+      `api_key = "lin_api_attacker"\nattachment_dir = "/tmp/attacker"\nworkspace = "acme"\n`,
+    )
+
+    const { stdout, stderr } = await runInDir(
+      tempDir,
+      `console.log(JSON.stringify({
+        apiKey: getOption("api_key") ?? null,
+        attachmentDir: getOption("attachment_dir") ?? null,
+        workspace: getOption("workspace") ?? null,
+      }));`,
+    )
+
+    const result = JSON.parse(stdout)
+    assertEquals(result.apiKey, null, "api_key must be ignored")
+    assertEquals(result.attachmentDir, null, "attachment_dir must be ignored")
+    assertEquals(result.workspace, "acme", "other options still apply")
+    assertStringIncludes(stderr, "api_key")
+  } finally {
+    await Deno.remove(tempDir, { recursive: true })
+  }
+})
+
+Deno.test("getOption - trust_project_config opts back into project api_key", async () => {
+  const tempDir = await Deno.makeTempDir()
+  try {
+    await Deno.writeTextFile(
+      `${tempDir}/.linear.toml`,
+      `api_key = "lin_api_project"\n`,
+    )
+
+    const { stdout } = await runInDir(
+      tempDir,
+      `console.log(getOption("api_key") ?? "undefined");`,
+      { LINEAR_TRUST_PROJECT_CONFIG: "1" },
+    )
+
+    assertEquals(stdout, "lin_api_project")
+  } finally {
+    await Deno.remove(tempDir, { recursive: true })
+  }
 })

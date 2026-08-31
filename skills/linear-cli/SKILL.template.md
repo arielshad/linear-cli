@@ -1,7 +1,7 @@
 ---
 name: linear-cli
 description: Manage Linear issues from the command line using the linear cli. This skill allows automating linear management.
-allowed-tools: Bash(linear:*), Bash(curl:*)
+allowed-tools: Bash(linear:*)
 ---
 
 # Linear CLI
@@ -203,15 +203,4 @@ GRAPHQL
 
 # Pipe to jq for filtering
 linear api '{ issues(first: 5) { nodes { identifier title } } }' | jq '.data.issues.nodes[].title'
-```
-
-### Advanced: Using curl directly
-
-For cases where you need full HTTP control, use `linear auth token`:
-
-```bash
-curl -s -X POST https://api.linear.app/graphql \
-  -H "Content-Type: application/json" \
-  -H "Authorization: $(linear auth token)" \
-  -d '{"query": "{ viewer { id } }"}'
 ```

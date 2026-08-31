@@ -274,15 +274,16 @@ linear completions     # generate shell completions
 
 the CLI supports configuration via environment variables or a `.linear.toml` config file. environment variables take precedence over config file values.
 
-| option          | env var                           | toml key                   | example                            | description                                           |
-| --------------- | --------------------------------- | -------------------------- | ---------------------------------- | ----------------------------------------------------- |
-| Team ID         | `LINEAR_TEAM_ID`                  | `team_id`                  | `"ENG"`                            | default team for operations                           |
-| Workspace       | `LINEAR_WORKSPACE`                | `workspace`                | `"mycompany"`                      | workspace slug for web/app URLs                       |
-| Issue sort      | `LINEAR_ISSUE_SORT`               | `issue_sort`               | `"priority"` or `"manual"`         | how to sort issue lists                               |
-| Ask project     | `LINEAR_ISSUE_CREATE_ASK_PROJECT` | `issue_create_ask_project` | `true` or `false`                  | ask for a project during interactive `issue create`   |
-| Assign self     | `LINEAR_ISSUE_CREATE_ASSIGN_SELF` | `issue_create_assign_self` | `"always"`, `"auto"`, or `"never"` | control default self-assignment during issue creation |
-| VCS             | `LINEAR_VCS`                      | `vcs`                      | `"git"` or `"jj"`                  | version control system (default: git)                 |
-| Download images | `LINEAR_DOWNLOAD_IMAGES`          | `download_images`          | `true` or `false`                  | download images when viewing issues                   |
+| option          | env var                           | toml key                   | example                            | description                                                 |
+| --------------- | --------------------------------- | -------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| Team ID         | `LINEAR_TEAM_ID`                  | `team_id`                  | `"ENG"`                            | default team for operations                                 |
+| Workspace       | `LINEAR_WORKSPACE`                | `workspace`                | `"mycompany"`                      | workspace slug for web/app URLs                             |
+| Issue sort      | `LINEAR_ISSUE_SORT`               | `issue_sort`               | `"priority"` or `"manual"`         | how to sort issue lists                                     |
+| Ask project     | `LINEAR_ISSUE_CREATE_ASK_PROJECT` | `issue_create_ask_project` | `true` or `false`                  | ask for a project during interactive `issue create`         |
+| Assign self     | `LINEAR_ISSUE_CREATE_ASSIGN_SELF` | `issue_create_assign_self` | `"always"`, `"auto"`, or `"never"` | control default self-assignment during issue creation       |
+| VCS             | `LINEAR_VCS`                      | `vcs`                      | `"git"` or `"jj"`                  | version control system (default: git)                       |
+| Download images | `LINEAR_DOWNLOAD_IMAGES`          | `download_images`          | `true` or `false`                  | download images when viewing issues                         |
+| External images | `LINEAR_DOWNLOAD_EXTERNAL_IMAGES` | `download_external_images` | `true` or `false`                  | also download images hosted outside Linear (default: false) |
 
 the config file can be placed at (checked in order, first found is used):
 
@@ -291,6 +292,14 @@ the config file can be placed at (checked in order, first found is used):
 - `<repo-root>/.config/linear.toml`
 - `$XDG_CONFIG_HOME/linear/linear.toml` or `~/.config/linear/linear.toml` (Unix)
 - `%APPDATA%\linear\linear.toml` (Windows)
+
+### what project files may set
+
+the first three paths above, and a project `.env` file, come from whatever directory you happen to be in — including repositories other people wrote — so they cannot set options that decide who the CLI authenticates as or where it writes:
+
+- `api_key` and `attachment_dir` are read from your global config only. put `trust_project_config = true` in your global config (or export `LINEAR_TRUST_PROJECT_CONFIG=1`) to allow project files to set them again.
+- a `.env` file may only set `LINEAR_TEAM_ID`, `LINEAR_WORKSPACE`, `LINEAR_ISSUE_SORT`, `LINEAR_VCS`, `LINEAR_ISSUE_CREATE_ASK_PROJECT` and `LINEAR_ISSUE_CREATE_ASSIGN_SELF`. other `LINEAR_*` keys are ignored with a warning, and `GH_*` / `GITHUB_*` keys are no longer applied at all. export them in your shell instead.
+- `LINEAR_GRAPHQL_ENDPOINT` is only honored for `linear.app` hosts (or loopback, for tests). anything else is refused rather than sent your API key.
 
 ## skills
 

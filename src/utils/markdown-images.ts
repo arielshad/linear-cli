@@ -1,4 +1,3 @@
-import { ensureDir } from "@std/fs"
 import { join } from "@std/path"
 import { encodeHex } from "@std/encoding/hex"
 import sanitize from "sanitize-filename"
@@ -13,12 +12,13 @@ import {
   LINEAR_UPLOAD_HOSTNAMES,
 } from "../const.ts"
 import { getResolvedApiKey } from "./graphql.ts"
-
-export const IMAGE_CACHE_DIR = join(
-  Deno.env.get("TMPDIR") || Deno.env.get("TMP") || Deno.env.get("TEMP") ||
-    "/tmp",
-  "linear-cli-images",
-)
+import {
+  ensurePrivateDir,
+  getImageCacheDir,
+  writePrivateFile,
+} from "./cache-dir.ts"
+import { muted } from "./styling.ts"
+import { getOption } from "../config.ts"
 
 export interface ImageInfo {
   url: string
@@ -115,8 +115,8 @@ async function downloadImage(
   altText: string | null,
 ): Promise<string> {
   const urlHash = await getUrlHash(url)
-  const imageDir = join(IMAGE_CACHE_DIR, urlHash)
-  await ensureDir(imageDir)
+  const imageDir = join(getImageCacheDir(), urlHash)
+  await ensurePrivateDir(imageDir)
 
   const filename = altText ? sanitize(altText) : "image"
   const filepath = join(imageDir, filename)
@@ -144,7 +144,7 @@ async function downloadImage(
   }
 
   const data = new Uint8Array(await response.arrayBuffer())
-  await Deno.writeFile(filepath, data)
+  await writePrivateFile(filepath, data)
 
   return filepath
 }
@@ -171,8 +171,19 @@ export async function downloadMarkdownImages(
     }
   }
 
+  // Image URLs come from issue and comment bodies, so anyone who can write to
+  // an issue you view picks the host the CLI connects to. Fetching only
+  // Linear's own upload hosts keeps viewing an issue from confirming you read
+  // it, or from probing hosts only your machine can reach.
+  const allowExternal = getOption("download_external_images") === true
+  const skippedHosts = new Set<string>()
+
   const urlToPath = new Map<string, string>()
   for (const [url, alt] of filesByUrl) {
+    if (!allowExternal && getLinearUploadHost(url) == null) {
+      skippedHosts.add(hostForDisplay(url))
+      continue
+    }
     try {
       const path = await downloadImage(url, alt)
       urlToPath.set(url, path)
@@ -185,5 +196,23 @@ export async function downloadMarkdownImages(
     }
   }
 
+  if (skippedHosts.size > 0) {
+    console.error(
+      muted(
+        `Not downloading images hosted outside Linear (${
+          [...skippedHosts].sort().join(", ")
+        }); their URLs are left as-is. Set download_external_images = true to fetch them.`,
+      ),
+    )
+  }
+
   return urlToPath
+}
+
+function hostForDisplay(url: string): string {
+  try {
+    return new URL(url).host || url
+  } catch {
+    return url
+  }
 }

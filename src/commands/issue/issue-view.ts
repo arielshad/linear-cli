@@ -18,7 +18,11 @@ import {
 } from "../../utils/display.ts"
 import { pipeToUserPager, shouldUsePager } from "../../utils/pager.ts"
 import { bold, underline } from "@std/fmt/colors"
-import { ensureDir } from "@std/fs"
+import {
+  ensurePrivateDir,
+  getAttachmentCacheDir,
+  writePrivateFile,
+} from "../../utils/cache-dir.ts"
 import { join } from "@std/path"
 import { getOption } from "../../config.ts"
 import { getResolvedApiKey } from "../../utils/graphql.ts"
@@ -538,16 +542,12 @@ function formatResolvedThreadsSummary(hiddenCount: number): string {
 type AttachmentInfo = FetchedIssueDetails["attachments"][number]
 type DocumentInfo = FetchedIssueDetails["documents"][number]
 
-function getAttachmentCacheDir(): string {
+function resolveAttachmentDir(): string {
   const configuredDir = getOption("attachment_dir")
   if (configuredDir) {
     return configuredDir
   }
-  return join(
-    Deno.env.get("TMPDIR") || Deno.env.get("TMP") || Deno.env.get("TEMP") ||
-      "/tmp",
-    "linear-cli-attachments",
-  )
+  return getAttachmentCacheDir()
 }
 
 /**
@@ -559,9 +559,9 @@ async function downloadAttachments(
   attachments: AttachmentInfo[],
 ): Promise<Map<string, string>> {
   const urlToPath = new Map<string, string>()
-  const cacheDir = getAttachmentCacheDir()
+  const cacheDir = resolveAttachmentDir()
   const issueDir = join(cacheDir, issueIdentifier)
-  await ensureDir(issueDir)
+  await ensurePrivateDir(issueDir)
 
   for (const attachment of attachments) {
     try {
@@ -599,7 +599,7 @@ async function downloadAttachments(
       }
 
       const data = new Uint8Array(await response.arrayBuffer())
-      await Deno.writeFile(filepath, data)
+      await writePrivateFile(filepath, data)
       urlToPath.set(attachment.url, filepath)
     } catch (error) {
       console.error(

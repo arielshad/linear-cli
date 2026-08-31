@@ -1,6 +1,5 @@
 import { parse, stringify } from "@std/toml"
 import { dirname, join } from "@std/path"
-import { ensureDir } from "@std/fs"
 import { yellow } from "@std/fmt/colors"
 import { deletePassword, getPassword, setPassword } from "./keyring/index.ts"
 
@@ -39,6 +38,66 @@ export function getCredentialsPath(): string | null {
     }
   }
   return null
+}
+
+/**
+ * Write the credentials file so only the owner can read it.
+ *
+ * In the inline format this file holds API keys in plaintext, and a default
+ * umask would otherwise leave it world-readable. `mode` only applies when the
+ * file is created, so an existing file is chmod'ed as well. Windows ignores
+ * both and relies on the ACL of the user's APPDATA directory.
+ */
+async function writeCredentialsFile(
+  path: string,
+  contents: string,
+): Promise<void> {
+  await Deno.mkdir(dirname(path), { recursive: true, mode: 0o700 })
+  await Deno.writeTextFile(path, contents, { mode: 0o600 })
+  if (Deno.build.os !== "windows") {
+    await Deno.chmod(path, 0o600)
+  }
+}
+
+/**
+ * Tighten a plaintext credentials file that other local users can read.
+ *
+ * Older versions wrote this file with the default umask, so existing installs
+ * have API keys sitting in a world-readable file. Fixing it on load closes that
+ * without waiting for the next write, and reports what changed rather than
+ * doing it silently. Runs once per file: afterwards the mode already fits.
+ */
+async function tightenCredentialsPermissions(path: string): Promise<void> {
+  if (Deno.build.os === "windows") return
+  let mode: number | null
+  try {
+    mode = (await Deno.stat(path)).mode
+  } catch {
+    return
+  }
+  if (mode == null || (mode & 0o077) === 0) return
+
+  try {
+    await Deno.chmod(path, 0o600)
+    console.error(
+      yellow(
+        `Note: ${path} holds plaintext API keys and was readable by other users ` +
+          `(mode ${
+            (mode & 0o777).toString(8)
+          }); permissions tightened to 600. ` +
+          `Run \`linear auth login\` to move the keys into your system keyring.`,
+      ),
+    )
+  } catch (error) {
+    console.error(
+      yellow(
+        `Warning: ${path} holds plaintext API keys and is readable by other users ` +
+          `(mode ${(mode & 0o777).toString(8)}). Could not fix it: ${
+            errorDetail(error)
+          }. Run \`chmod 600 ${path}\`.`,
+      ),
+    )
+  }
 }
 
 interface InlineCredentials {
@@ -166,6 +225,7 @@ export async function loadCredentials(): Promise<Credentials> {
   if (hasInlineKeys(parsed)) {
     isInlineFormat = true
     credentials = parseInlineCredentials(parsed)
+    await tightenCredentialsPermissions(path)
     return credentials
   }
 
@@ -186,10 +246,6 @@ async function saveCredentials(): Promise<void> {
     throw new Error("Could not determine credentials path")
   }
 
-  // Ensure the directory exists
-  const dir = dirname(path)
-  await ensureDir(dir)
-
   // Build a clean object for serialization
   // Put default first, then workspaces in alphabetical order
   const ordered: Record<string, unknown> = {}
@@ -198,7 +254,7 @@ async function saveCredentials(): Promise<void> {
   }
   ordered.workspaces = [...credentials.workspaces].sort()
 
-  await Deno.writeTextFile(path, stringify(ordered))
+  await writeCredentialsFile(path, stringify(ordered))
 }
 
 /**
@@ -214,9 +270,6 @@ async function saveInlineCredentials(
     throw new Error("Could not determine credentials path")
   }
 
-  const dir = dirname(path)
-  await ensureDir(dir)
-
   const ordered: Record<string, string> = {}
   if (credentials.default != null) {
     ordered.default = credentials.default
@@ -231,7 +284,7 @@ async function saveInlineCredentials(
     ordered[ws] = key
   }
 
-  await Deno.writeTextFile(path, stringify(ordered))
+  await writeCredentialsFile(path, stringify(ordered))
 }
 
 /**
@@ -243,9 +296,6 @@ async function saveAllInlineCredentials(): Promise<void> {
   if (!path) {
     throw new Error("Could not determine credentials path")
   }
-
-  const dir = dirname(path)
-  await ensureDir(dir)
 
   const ordered: Record<string, string> = {}
   if (credentials.default != null) {
@@ -261,7 +311,7 @@ async function saveAllInlineCredentials(): Promise<void> {
     ordered[ws] = key
   }
 
-  await Deno.writeTextFile(path, stringify(ordered))
+  await writeCredentialsFile(path, stringify(ordered))
 }
 
 /**

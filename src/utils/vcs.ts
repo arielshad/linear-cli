@@ -1,6 +1,6 @@
 import { Select } from "@cliffy/prompt"
 import { getOption } from "../config.ts"
-import { CliError } from "./errors.ts"
+import { CliError, ValidationError } from "./errors.ts"
 import { getCurrentBranch } from "./git.ts"
 import { findIssueIdentifierInText } from "./issue-identifier.ts"
 import { fetchIssueDetails } from "./linear.ts"
@@ -33,9 +33,27 @@ export function getNoIssueFoundMessage(): string {
 }
 
 /**
+ * Reject refs git would read as options.
+ *
+ * Branch names arrive from Linear's suggested `branchName` and from `--branch`,
+ * and are passed straight to git. A value starting with `-` would be parsed as
+ * a flag rather than a ref, so it is refused before spawning anything.
+ */
+function assertUsableRef(ref: string, label: string): void {
+  if (ref.trim() === "" || ref.startsWith("-")) {
+    throw new ValidationError(
+      `Invalid ${label}: ${JSON.stringify(ref)}`,
+      { suggestion: "Use a name that does not start with '-'." },
+    )
+  }
+}
+
+/**
  * Checks if a git branch exists
  */
 async function gitBranchExists(branchName: string): Promise<boolean> {
+  assertUsableRef(branchName, "branch name")
+
   try {
     const process = await new Deno.Command("git", {
       args: ["rev-parse", "--verify", branchName],
@@ -90,6 +108,11 @@ export async function startVcsWork(
 
   switch (vcs) {
     case "git": {
+      assertUsableRef(branchName, "branch name")
+      if (gitSourceRef != null) {
+        assertUsableRef(gitSourceRef, "source ref")
+      }
+
       // Check if branch exists
       if (await gitBranchExists(branchName)) {
         const answer = await Select.prompt({

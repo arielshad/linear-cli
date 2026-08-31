@@ -20,4 +20,6 @@ jobs:
           deno-version: 2.7.9
       - name: Generate GraphQL code
         run: deno task codegen
-      - run: npx jsr publish
+      # Pinned: this job holds the OIDC publishing identity, so the
+      # publisher itself should not float to whatever npm serves today.
+      - run: npx jsr@0.14.3 publish

@@ -1040,3 +1040,55 @@ Deno.test("credentials - migrateToKeyring is no-op when already using keyring", 
     await Deno.remove(tempDir, { recursive: true })
   }
 })
+
+Deno.test({
+  name: "credentials - plaintext file is written 0600 in a 0700 directory",
+  ignore: Deno.build.os === "windows",
+  fn: async () => {
+    const tempDir = await Deno.makeTempDir()
+
+    try {
+      const code = mockBackendAndImport("addCredential") + `
+await addCredential("acme", "lin_api_secret", { plaintext: true });
+console.log("done");
+`
+      await runWithCredentials(tempDir, code)
+
+      const file = await Deno.stat(`${tempDir}/linear/credentials.toml`)
+      const dir = await Deno.stat(`${tempDir}/linear`)
+      assertEquals((file.mode! & 0o777).toString(8), "600")
+      assertEquals((dir.mode! & 0o777).toString(8), "700")
+    } finally {
+      await Deno.remove(tempDir, { recursive: true })
+    }
+  },
+})
+
+Deno.test({
+  name: "credentials - a world-readable plaintext file is tightened on load",
+  ignore: Deno.build.os === "windows",
+  fn: async () => {
+    const tempDir = await Deno.makeTempDir()
+
+    try {
+      const configDir = `${tempDir}/linear`
+      await Deno.mkdir(configDir, { recursive: true })
+      const path = `${configDir}/credentials.toml`
+      await Deno.writeTextFile(
+        path,
+        `default = "acme"\nacme = "lin_api_secret"\n`,
+      )
+      await Deno.chmod(path, 0o644)
+
+      const code = mockBackendAndImport("getCredentialApiKey") +
+        `console.log(getCredentialApiKey("acme"));`
+      const output = await runWithCredentials(tempDir, code)
+
+      assertEquals(output.trim(), "lin_api_secret")
+      const file = await Deno.stat(path)
+      assertEquals((file.mode! & 0o777).toString(8), "600")
+    } finally {
+      await Deno.remove(tempDir, { recursive: true })
+    }
+  },
+})

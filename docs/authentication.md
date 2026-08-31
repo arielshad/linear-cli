@@ -2,16 +2,15 @@
 
 the CLI supports multiple authentication methods with the following precedence:
 
-1. `--api-key` flag (explicit key for single command)
-2. `LINEAR_API_KEY` environment variable
-3. `api_key` in project `.linear.toml` config
-4. `--workspace` flag → stored credentials lookup
-5. project's `workspace` config → stored credentials lookup
-6. default workspace from stored credentials
+1. `LINEAR_API_KEY` environment variable
+2. `api_key` in your global config (see [project config](#project-config))
+3. `--workspace` flag → stored credentials lookup
+4. project's `workspace` config → stored credentials lookup
+5. default workspace from stored credentials
 
 ## stored credentials (recommended)
 
-API keys are stored in your system's native keyring (macOS Keychain, Linux libsecret, Windows CredentialManager). workspace metadata is stored in `~/.config/linear/credentials.toml`.
+API keys are stored in your system's native keyring (macOS Keychain, Linux libsecret, Windows CredentialManager). workspace metadata is stored in `~/.config/linear/credentials.toml`, which is created `0600` inside a `0700` directory.
 
 ### commands
 
@@ -90,6 +89,8 @@ if the keyring is unavailable, set `LINEAR_API_KEY` as a fallback.
 
 older versions stored API keys directly in the TOML file. if the CLI detects this format, it will continue to work but print a warning. run `linear auth login` for each workspace to migrate keys to the system keyring.
 
+older versions also wrote that file with the default umask, leaving plaintext keys readable by every account on the machine. when the CLI loads a plaintext credentials file that others can read, it tightens the file to `0600` and says so once.
+
 ## environment variable
 
 for simpler setups or CI environments, you can use an environment variable:
@@ -102,7 +103,19 @@ export LINEAR_API_KEY="lin_api_..."
 set -Ux LINEAR_API_KEY "lin_api_..."
 ```
 
-this takes precedence over stored credentials. if you have `LINEAR_API_KEY` set and try to use `linear auth login`, you'll see a warning:
+this takes precedence over stored credentials. it also works well with a secret manager, which keeps the key out of both your shell history and any file on disk:
+
+```sh
+# infisical
+infisical run --path=/linear -- linear issue list
+
+# 1password
+op run --env-file=linear.env -- linear issue list
+```
+
+a project `.env` file cannot set `LINEAR_API_KEY` — see [what project files may set](../README.md#what-project-files-may-set). export it in your shell, or inject it with a secret manager as above.
+
+if you have `LINEAR_API_KEY` set and try to use `linear auth login`, you'll see a warning:
 
 ```
 Warning: LINEAR_API_KEY environment variable is set.
@@ -112,17 +125,32 @@ Remove it from your shell config to use multi-workspace auth.
 
 ## project config
 
-you can also set the API key in a project's `.linear.toml`:
+a project's `.linear.toml` can set most options:
 
 ```toml
-api_key = "lin_api_..."
 workspace = "acme"
 team_id = "ENG"
 issue_create_assign_self = "always"
 issue_create_ask_project = true
 ```
 
-this is useful for project-specific credentials but less secure than stored credentials since it may be committed to version control.
+it may **not** set `api_key`. project config is read from the current directory and the git root, so it arrives with whatever repository you are sitting in: a checkout you cloned to review could otherwise decide which credential the CLI authenticates with, and every issue or comment you created would land in someone else's workspace. the CLI ignores a project `api_key` and prints a warning naming the file.
+
+`api_key` still works in your **global** config (`~/.config/linear/linear.toml`), which is not shared with a repository:
+
+```toml
+# ~/.config/linear/linear.toml
+api_key = "lin_api_..."
+```
+
+if you rely on per-project keys and accept that a repository can choose them, opt back in per machine:
+
+```toml
+# ~/.config/linear/linear.toml
+trust_project_config = true
+```
+
+storing a key in any config file is less secure than the keyring or a secret manager, since the file may be committed to version control.
 
 ## workspace matching
 
