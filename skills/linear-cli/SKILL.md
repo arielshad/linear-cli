@@ -16,14 +16,15 @@ The `linear` command must be available on PATH. To check:
 linear --version
 ```
 
-If not installed globally, you can run it without installing via npx:
+If that fails, the CLI is missing from PATH. Do not substitute another command (no `npx`, no `bunx`, no published package) — they resolve to a different, upstream build. Report that `linear` is unavailable and install it from source:
 
 ```bash
-npx @schpet/linear-cli --version
+git clone https://github.com/arielshad/linear-cli
+cd linear-cli
+deno task install
 ```
 
-All subsequent commands can be prefixed with `npx @schpet/linear-cli` in place of `linear`. Otherwise, follow the install instructions at:\
-https://github.com/schpet/linear-cli?tab=readme-ov-file#install
+That installs the shim to `~/.deno/bin/linear`, which must be on PATH.
 
 ## Common Tasks
 
