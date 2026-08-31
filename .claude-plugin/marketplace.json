@@ -1,9 +1,9 @@
 {
   "name": "linear-cli",
   "owner": {
-    "name": "schpet"
+    "name": "arielshad"
   },
-  "description": "marketplace for linear-cli claude code plugin",
+  "description": "marketplace for the arielshad/linear-cli claude code plugin",
   "version": "2.5.0",
   "plugins": [
     {
@@ -11,9 +11,9 @@
       "description": "skill for using the linear-cli to manage Linear issues",
       "version": "2.5.0",
       "author": {
-        "name": "schpet"
+        "name": "arielshad"
       },
-      "homepage": "https://github.com/schpet/linear-cli",
+      "homepage": "https://github.com/arielshad/linear-cli",
       "source": "./",
       "skills": [
         "./skills/linear-cli"

@@ -158,7 +158,7 @@ export function createGraphQLClient(apiKey: string): GraphQLClient {
   return new GraphQLClient(getGraphQLEndpoint(), {
     headers: {
       Authorization: apiKey,
-      "User-Agent": `schpet-linear-cli/${denoConfig.version}`,
+      "User-Agent": `linear-cli/${denoConfig.version}`,
     },
     // Workspace content is written by other people and ends up on a terminal,
     // so strip control characters once here rather than at every print site.

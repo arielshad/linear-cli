@@ -1,6 +1,6 @@
 #!/bin/bash
-# Shim `npx` for the skill eval: the skill suggests `npx @schpet/linear-cli`
-# when `linear` is missing; here `linear` is always present, so any npx use is
+# Shim `npx` for the skill eval: the skill forbids substituting a published
+# package for `linear`, and here `linear` is always present, so any npx use is
 # recorded and fails fast without touching the network.
 set -u
 LOG="${LINEAR_SHIM_LOG:?LINEAR_SHIM_LOG must be set}"

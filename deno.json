@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/denoland/deno/main/cli/schemas/config-file.v1.json",
-  "name": "@schpet/linear-cli",
+  "name": "@arielshad/linear-cli",
   "version": "2.5.0",
   "exports": "./src/main.ts",
   "license": "MIT",

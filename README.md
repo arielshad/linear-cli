@@ -39,52 +39,23 @@ it aims to be a complement to the web and desktop apps that lets you stay on the
 
 ## install
 
-### homebrew
-
-```
-brew install schpet/tap/linear
-```
-
-### deno via jsr
+this fork is installed from source. it is not published to homebrew, npm, or jsr — those packages belong to the upstream project and carry a different build.
 
 ```bash
-deno install -A --reload -f -g -n linear jsr:@schpet/linear-cli
-```
-
-### npm / bun / pnpm
-
-install as a dev dependency to pin a version in your project:
-
-```bash
-npm install -D @schpet/linear-cli
-# or
-bun add -D @schpet/linear-cli
-# or
-pnpm add -D @schpet/linear-cli
-```
-
-then run via your package manager:
-
-```bash
-npx linear issue list
-bunx linear issue list
-```
-
-> **note:** this package ships pre-built binaries
-
-package on npm: [@schpet/linear-cli](https://www.npmjs.com/package/@schpet/linear-cli)
-
-### binaries
-
-https://github.com/schpet/linear-cli/releases/latest
-
-### local dev
-
-```bash
-git clone https://github.com/schpet/linear-cli
+git clone https://github.com/arielshad/linear-cli
 cd linear-cli
 deno task install
 ```
+
+`deno task install` runs codegen and then installs a `linear` shim to `~/.deno/bin`, which must be on your `PATH`. the shim runs this working tree, so local changes take effect with no reinstall.
+
+requires [deno](https://deno.com/) (see `mise.toml` for the pinned version).
+
+### binaries
+
+built by the release workflow on a version tag:
+
+https://github.com/arielshad/linear-cli/releases/latest
 
 ## setup
 
@@ -311,11 +282,11 @@ install the skill using [claude code's plugin system](https://code.claude.com/do
 
 ```bash
 # from claude code
-/plugin marketplace add schpet/linear-cli
+/plugin marketplace add arielshad/linear-cli
 /plugin install linear-cli@linear-cli
 
 # from bash
-claude plugin marketplace add schpet/linear-cli
+claude plugin marketplace add arielshad/linear-cli
 claude plugin install linear-cli@linear-cli
 
 # to update
@@ -323,15 +294,15 @@ claude plugin marketplace update linear-cli
 claude plugin update linear-cli@linear-cli
 ```
 
-### skills.sh for other agents
-
-install the skill using [skills.sh](https://skills.sh):
+the skill also lives at `skills/linear-cli/` and is registered for this repo at `.claude/skills/linear-cli`, so it is active whenever an agent works in this checkout. to use it globally without the plugin system, symlink it:
 
 ```bash
-npx skills add schpet/linear-cli
+ln -s "$PWD/skills/linear-cli" ~/.claude/skills/linear-cli
 ```
 
-view the skill at [skills.sh/schpet/linear-cli/linear-cli](https://skills.sh/schpet/linear-cli/linear-cli)
+### other agents
+
+point the agent at `skills/linear-cli/SKILL.md` in this checkout, or copy the directory into whatever skills path the agent reads.
 
 ## development
 

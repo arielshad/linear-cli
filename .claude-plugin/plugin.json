@@ -3,9 +3,9 @@
   "description": "Manage Linear issues from the command line",
   "version": "2.5.0",
   "author": {
-    "name": "schpet"
+    "name": "arielshad"
   },
-  "homepage": "https://github.com/schpet/linear-cli",
+  "homepage": "https://github.com/arielshad/linear-cli",
   "skills": [
     "./skills/linear-cli"
   ]
