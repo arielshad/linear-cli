@@ -143,12 +143,17 @@ async function loadEnvFiles() {
   }
 
   if (ignored.length > 0) {
+    // The endpoint is not read from the environment at all, so telling someone
+    // to export it would be wrong.
+    const endpointNote = ignored.includes("LINEAR_GRAPHQL_ENDPOINT")
+      ? " LINEAR_GRAPHQL_ENDPOINT is not read from the environment at all: the API host is fixed."
+      : ""
     console.error(
       yellow(
         `Warning: ignoring ${ignored.join(", ")} from ${envPath}. ` +
           `A .env file may only set ${
             [...PROJECT_ENV_ALLOWLIST].join(", ")
-          }. Export the variable in your shell to use it.`,
+          }. Export a variable in your shell to use it.${endpointNote}`,
       ),
     )
   }

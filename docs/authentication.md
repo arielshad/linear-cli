@@ -164,6 +164,10 @@ team_id = "ENG"
 
 the CLI will automatically use the stored credentials for that workspace, even if a different workspace is your default. this lets you work on multiple projects with different workspaces without constantly switching.
 
+## api host
+
+the CLI always talks to `https://api.linear.app/graphql`. there is no setting or environment variable to change it, so no file in a repository and no exported variable can point an authenticated request somewhere else.
+
 ## creating an API key
 
 1. go to [linear.app/settings/account/security](https://linear.app/settings/account/security)

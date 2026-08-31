@@ -1,5 +1,5 @@
 import { ClientError, GraphQLClient } from "graphql-request"
-import { gray, setColorEnabled } from "@std/fmt/colors"
+import { gray, setColorEnabled, yellow } from "@std/fmt/colors"
 import { getCliWorkspace, getOption } from "../config.ts"
 import { getCredentialApiKey } from "../credentials.ts"
 import denoConfig from "../../deno.json" with { type: "json" }
@@ -93,64 +93,61 @@ export function getResolvedApiKey(): string | undefined {
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"])
 
+// Test-only endpoint override. The API host is otherwise a constant: it used to
+// be settable through LINEAR_GRAPHQL_ENDPOINT so the test suite could point at
+// a mock server, but an environment variable that redirects an authenticated
+// request is not something a released binary should honor. Tests arm this
+// in-process instead (see test/utils/mock_linear_server.ts).
+let endpointOverride: string | null = null
+let warnedAboutEndpointEnv = false
+
 /**
- * Only Linear's own API and loopback addresses may receive the API key.
- *
- * `LINEAR_GRAPHQL_ENDPOINT` exists so the test suite can point the CLI at a
- * mock server, but it is read from the ambient environment, which makes it a
- * way to redirect an authenticated request at an arbitrary host. Loopback stays
- * allowed for tests and local proxies; anything else is refused rather than
- * silently trusted.
+ * Point the client at a local mock server. Test-only, hence the underscore:
+ * nothing in src/ calls this, and only loopback addresses are accepted.
  */
-export function assertTrustedEndpoint(endpoint: string): string {
+export function _setGraphQLEndpoint(endpoint: string | null): void {
+  if (endpoint == null) {
+    endpointOverride = null
+    return
+  }
+
   let url: URL
   try {
     url = new URL(endpoint)
   } catch {
+    throw new ValidationError(`Not a valid endpoint URL: ${endpoint}`)
+  }
+  if (!LOOPBACK_HOSTNAMES.has(url.hostname)) {
     throw new ValidationError(
-      `LINEAR_GRAPHQL_ENDPOINT is not a valid URL: ${endpoint}`,
+      `Endpoint override must be a loopback address, got ${url.host}`,
       {
         suggestion:
-          `Unset it to use ${LINEAR_API_ENDPOINT}, or set a full URL such as ${LINEAR_API_ENDPOINT}.`,
+          "The override exists for local mock servers in tests; it cannot point at a remote host.",
       },
     )
   }
-
-  const isLinear = url.hostname === "linear.app" ||
-    url.hostname.endsWith(".linear.app")
-  if (isLinear) {
-    if (url.protocol !== "https:") {
-      throw new ValidationError(
-        `LINEAR_GRAPHQL_ENDPOINT must use https: ${endpoint}`,
-        { suggestion: `Use ${LINEAR_API_ENDPOINT}.` },
-      )
-    }
-    return endpoint
-  }
-
-  if (LOOPBACK_HOSTNAMES.has(url.hostname)) {
-    return endpoint
-  }
-
-  throw new ValidationError(
-    `Refusing to send the Linear API key to ${url.host}`,
-    {
-      suggestion:
-        `LINEAR_GRAPHQL_ENDPOINT only accepts linear.app hosts (or loopback for testing). ` +
-        `Unset it to use ${LINEAR_API_ENDPOINT}. If you did not set it yourself, check for a .env file in this directory.`,
-    },
-  )
+  endpointOverride = endpoint
 }
 
 /**
  * Get the GraphQL endpoint URL.
  */
 export function getGraphQLEndpoint(): string {
-  const override = Deno.env.get("LINEAR_GRAPHQL_ENDPOINT")?.trim()
-  if (!override) {
-    return LINEAR_API_ENDPOINT
+  if (endpointOverride != null) {
+    return endpointOverride
   }
-  return assertTrustedEndpoint(override)
+
+  if (Deno.env.get("LINEAR_GRAPHQL_ENDPOINT") && !warnedAboutEndpointEnv) {
+    warnedAboutEndpointEnv = true
+    console.error(
+      yellow(
+        `Warning: LINEAR_GRAPHQL_ENDPOINT is no longer honored; using ${LINEAR_API_ENDPOINT}. ` +
+          `The API host is fixed so that nothing in the environment can redirect your API key.`,
+      ),
+    )
+  }
+
+  return LINEAR_API_ENDPOINT
 }
 
 /**

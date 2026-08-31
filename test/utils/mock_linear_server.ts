@@ -11,6 +11,8 @@
  * ]);
  */
 
+import { _setGraphQLEndpoint } from "../../src/utils/graphql.ts"
+
 interface MockResponse {
   queryName: string
   queryIncludes?: string
@@ -78,11 +80,16 @@ export class MockLinearServer {
       this.port = this.server.addr.port
     }
 
+    // Point the CLI's GraphQL client at this server. The endpoint is not
+    // settable through the environment, so tests arm it in-process.
+    _setGraphQLEndpoint(this.getEndpoint())
+
     // Wait a bit for server to start
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 
   async stop(): Promise<void> {
+    _setGraphQLEndpoint(null)
     if (this.server) {
       await this.server.shutdown()
       this.server = undefined

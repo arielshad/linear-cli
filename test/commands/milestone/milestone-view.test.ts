@@ -75,13 +75,11 @@ await snapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await viewCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -126,13 +124,11 @@ await snapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await viewCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -189,13 +185,11 @@ await snapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await viewCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -247,13 +241,11 @@ await snapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await viewCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -341,13 +333,11 @@ await snapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await viewCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -404,7 +394,6 @@ Deno.test("Milestone View Command - --all errors on inconsistent pagination", as
   let exited = false
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await viewCommand.parse(["milestone-bad", "--all"])
   } catch (e) {
@@ -414,7 +403,6 @@ Deno.test("Milestone View Command - --all errors on inconsistent pagination", as
     errorStub.restore()
     exitStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 

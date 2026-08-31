@@ -355,7 +355,7 @@ Deno.test("Issue Mine Command - Defaults To Priority Sort When Nothing Is Config
 
   try {
     const mainPath = fromFileUrl(
-      new URL("../../../src/main.ts", import.meta.url),
+      new URL("../../utils/cli_with_mock_endpoint.ts", import.meta.url),
     )
     const denoJsonPath = fromFileUrl(
       new URL("../../../deno.json", import.meta.url),
@@ -382,7 +382,7 @@ Deno.test("Issue Mine Command - Defaults To Priority Sort When Nothing Is Config
         HOME: tempDir,
         XDG_CONFIG_HOME: join(tempDir, ".config"),
         ...(denoDir == null ? {} : { DENO_DIR: denoDir }),
-        LINEAR_GRAPHQL_ENDPOINT: server.getEndpoint(),
+        LINEAR_TEST_GRAPHQL_ENDPOINT: server.getEndpoint(),
         LINEAR_API_KEY: "Bearer test-token",
         NO_COLOR: "true",
       },
@@ -410,7 +410,7 @@ async function runMineWithoutTeam(
   tempDir: string,
 ): Promise<{ code: number; errorOutput: string }> {
   const mainPath = fromFileUrl(
-    new URL("../../../src/main.ts", import.meta.url),
+    new URL("../../utils/cli_with_mock_endpoint.ts", import.meta.url),
   )
   const denoJsonPath = fromFileUrl(
     new URL("../../../deno.json", import.meta.url),

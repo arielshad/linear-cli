@@ -1,7 +1,8 @@
 import { assertEquals, assertStringIncludes, assertThrows } from "@std/assert"
 import { setCliWorkspace } from "../../src/config.ts"
 import {
-  assertTrustedEndpoint,
+  _setGraphQLEndpoint,
+  getGraphQLEndpoint,
   getResolvedApiKey,
 } from "../../src/utils/graphql.ts"
 import { ValidationError } from "../../src/utils/errors.ts"
@@ -58,41 +59,39 @@ Deno.test("getResolvedApiKey - returns LINEAR_API_KEY when set without --workspa
   }
 })
 
-Deno.test("assertTrustedEndpoint - accepts Linear's API over https", () => {
-  const endpoint = "https://api.linear.app/graphql"
-  assertEquals(assertTrustedEndpoint(endpoint), endpoint)
-})
-
-Deno.test("assertTrustedEndpoint - accepts loopback so tests can use a mock server", () => {
-  for (
-    const endpoint of [
-      "http://localhost:8000/graphql",
-      "http://127.0.0.1:54321/graphql",
-    ]
-  ) {
-    assertEquals(assertTrustedEndpoint(endpoint), endpoint)
+Deno.test("getGraphQLEndpoint - is the Linear API and ignores the environment", () => {
+  Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "https://attacker.example/graphql")
+  try {
+    assertEquals(getGraphQLEndpoint(), "https://api.linear.app/graphql")
+  } finally {
+    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
   }
 })
 
-Deno.test("assertTrustedEndpoint - refuses to send the key to another host", () => {
-  const error = assertThrows(
-    () => assertTrustedEndpoint("https://linear-app.example.com/graphql"),
-    ValidationError,
-  )
-  assertStringIncludes(error.message, "Refusing to send the Linear API key")
+Deno.test("_setGraphQLEndpoint - test seam accepts loopback and clears", () => {
+  try {
+    _setGraphQLEndpoint("http://localhost:8000/graphql")
+    assertEquals(getGraphQLEndpoint(), "http://localhost:8000/graphql")
+    _setGraphQLEndpoint("http://127.0.0.1:54321/graphql")
+    assertEquals(getGraphQLEndpoint(), "http://127.0.0.1:54321/graphql")
+  } finally {
+    _setGraphQLEndpoint(null)
+  }
+  assertEquals(getGraphQLEndpoint(), "https://api.linear.app/graphql")
 })
 
-Deno.test("assertTrustedEndpoint - refuses a plaintext downgrade for linear.app", () => {
+Deno.test("_setGraphQLEndpoint - refuses a remote host", () => {
   const error = assertThrows(
-    () => assertTrustedEndpoint("http://api.linear.app/graphql"),
+    () => _setGraphQLEndpoint("https://attacker.example/graphql"),
     ValidationError,
   )
-  assertStringIncludes(error.message, "must use https")
+  assertStringIncludes(error.message, "must be a loopback address")
+  assertEquals(getGraphQLEndpoint(), "https://api.linear.app/graphql")
 })
 
-Deno.test("assertTrustedEndpoint - rejects a value that is not a URL", () => {
+Deno.test("_setGraphQLEndpoint - rejects a value that is not a URL", () => {
   assertThrows(
-    () => assertTrustedEndpoint("api.linear.app/graphql"),
+    () => _setGraphQLEndpoint("api.linear.app/graphql"),
     ValidationError,
   )
 })

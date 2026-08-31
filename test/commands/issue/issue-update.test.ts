@@ -748,7 +748,6 @@ await snapshotTest({
   denoArgs: commonDenoArgs,
   canFail: true,
   async fn() {
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "http://127.0.0.1:1")
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse()
   },
@@ -1605,7 +1604,6 @@ await snapshotTest({
   denoArgs: commonDenoArgs,
   canFail: true,
   async fn() {
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "http://127.0.0.1:1")
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse()
   },
@@ -1619,7 +1617,6 @@ await snapshotTest({
   denoArgs: commonDenoArgs,
   canFail: true,
   async fn() {
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "http://127.0.0.1:1")
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse()
   },
@@ -1635,7 +1632,6 @@ await snapshotTest({
   denoArgs: commonDenoArgs,
   canFail: true,
   async fn() {
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "http://127.0.0.1:1")
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse()
   },
@@ -1649,7 +1645,6 @@ await snapshotTest({
   denoArgs: commonDenoArgs,
   canFail: true,
   async fn() {
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", "http://127.0.0.1:1")
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse()
   },

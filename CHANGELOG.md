@@ -5,7 +5,7 @@
 ### Security
 
 - the CLI no longer trusts files that arrive with a repository. a project `.env` or `linear.toml` could previously redirect the API endpoint, choose the API key, or pick the attachment download directory, which meant `cd`ing into an untrusted checkout and running any `linear` command could send your Linear API key to another host. specifically:
-  - `LINEAR_GRAPHQL_ENDPOINT` is now only honored for `linear.app` hosts (or loopback, which the test suite uses). anything else errors instead of sending the key
+  - the API host is now a constant. `LINEAR_GRAPHQL_ENDPOINT` is no longer read: it was an undocumented test seam, and an environment variable that redirects an authenticated request has no business in a released binary. setting it prints a warning saying it is ignored. tests arm an in-process override that only accepts loopback addresses
   - a project `.env` may only set `LINEAR_TEAM_ID`, `LINEAR_WORKSPACE`, `LINEAR_ISSUE_SORT`, `LINEAR_VCS`, `LINEAR_ISSUE_CREATE_ASK_PROJECT` and `LINEAR_ISSUE_CREATE_ASSIGN_SELF`. other `LINEAR_*` keys are ignored with a warning; `GH_*` and `GITHUB_*` keys are no longer applied to the environment at all
   - `api_key` and `attachment_dir` are read from global config only. set `trust_project_config = true` in your global config (or `LINEAR_TRUST_PROJECT_CONFIG=1`) to opt back in
 - the credentials file is written `0600` inside a `0700` directory, and an existing plaintext file that other local users can read is tightened to `0600` on load. previously the default umask left API keys world-readable

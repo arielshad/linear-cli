@@ -75,13 +75,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await createCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -133,13 +131,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await createCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -296,13 +292,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await createCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -384,13 +378,11 @@ await cliffySnapshotTest({
       originalContentFileArg = Deno.args[contentFileArgIndex]
       Deno.args[contentFileArgIndex] = overviewPath
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await createCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
       if (contentFileArgIndex !== -1 && originalContentFileArg != null) {
         Deno.args[contentFileArgIndex] = originalContentFileArg
@@ -479,7 +471,6 @@ Deno.test("Project Create Command - rejects an unknown project label", async () 
   let exited = false
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await createCommand.parse([
       "--name",
@@ -496,7 +487,6 @@ Deno.test("Project Create Command - rejects an unknown project label", async () 
     errorStub.restore()
     exitStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 
@@ -534,7 +524,6 @@ Deno.test("Project Create Command - rejects an unknown member", async () => {
   let exited = false
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await createCommand.parse([
       "--name",
@@ -551,7 +540,6 @@ Deno.test("Project Create Command - rejects an unknown member", async () => {
     errorStub.restore()
     exitStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 

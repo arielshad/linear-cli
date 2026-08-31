@@ -52,13 +52,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await updateCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -99,13 +97,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await updateCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -162,13 +158,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await updateCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -241,13 +235,11 @@ await cliffySnapshotTest({
 
     try {
       await server.start()
-      Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
       Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
 
       await updateCommand.parse()
     } finally {
       await server.stop()
-      Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
       Deno.env.delete("LINEAR_API_KEY")
     }
   },
@@ -298,7 +290,6 @@ Deno.test("Project Update Command - dedups case-insensitive labels", async () =>
 
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse([
       "550e8400-e29b-41d4-a716-446655440004",
@@ -310,7 +301,6 @@ Deno.test("Project Update Command - dedups case-insensitive labels", async () =>
   } finally {
     logStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 
@@ -351,7 +341,6 @@ Deno.test("Project Update Command - rejects an unknown label before mutating", a
   let exited = false
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse([
       "550e8400-e29b-41d4-a716-446655440005",
@@ -367,7 +356,6 @@ Deno.test("Project Update Command - rejects an unknown label before mutating", a
     errorStub.restore()
     exitStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 
@@ -456,7 +444,6 @@ Deno.test("Project Update Command - label alone is a valid update", async () => 
 
   try {
     await server.start()
-    Deno.env.set("LINEAR_GRAPHQL_ENDPOINT", server.getEndpoint())
     Deno.env.set("LINEAR_API_KEY", "Bearer test-token")
     await updateCommand.parse([
       "550e8400-e29b-41d4-a716-446655440007",
@@ -466,7 +453,6 @@ Deno.test("Project Update Command - label alone is a valid update", async () => 
   } finally {
     logStub.restore()
     await server.stop()
-    Deno.env.delete("LINEAR_GRAPHQL_ENDPOINT")
     Deno.env.delete("LINEAR_API_KEY")
   }
 

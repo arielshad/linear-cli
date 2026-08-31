@@ -299,7 +299,7 @@ the first three paths above, and a project `.env` file, come from whatever direc
 
 - `api_key` and `attachment_dir` are read from your global config only. put `trust_project_config = true` in your global config (or export `LINEAR_TRUST_PROJECT_CONFIG=1`) to allow project files to set them again.
 - a `.env` file may only set `LINEAR_TEAM_ID`, `LINEAR_WORKSPACE`, `LINEAR_ISSUE_SORT`, `LINEAR_VCS`, `LINEAR_ISSUE_CREATE_ASK_PROJECT` and `LINEAR_ISSUE_CREATE_ASSIGN_SELF`. other `LINEAR_*` keys are ignored with a warning, and `GH_*` / `GITHUB_*` keys are no longer applied at all. export them in your shell instead.
-- `LINEAR_GRAPHQL_ENDPOINT` is only honored for `linear.app` hosts (or loopback, for tests). anything else is refused rather than sent your API key.
+- the API host is fixed at `https://api.linear.app/graphql`. `LINEAR_GRAPHQL_ENDPOINT` is no longer read at all, so nothing in the environment can redirect your API key (the test suite points the client at a mock server in-process instead).
 
 ## skills
 
